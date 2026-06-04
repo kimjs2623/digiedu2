@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>조선 판타지 생존기: 내가 고전소설 주인공이라면?</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap');
+        
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background-color: #fdfbf7; /* 한지 느낌의 파스텔 배경 */
+            color: #334155;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden-screen {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- 1. 시작 화면 -->
+    <div id="start-screen" class="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center border-2 border-amber-100 fade-in">
+        <div class="text-6xl mb-4">📚✨</div>
+        <h1 class="text-3xl font-bold text-amber-800 mb-2 leading-snug">조선 판타지 생존기</h1>
+        <h2 class="text-lg text-slate-600 mb-6">내가 고전소설 주인공이라면?</h2>
+        <div class="mb-8">
+            <p class="text-sm text-slate-500 bg-amber-50 p-4 rounded-xl leading-relaxed">
+                국어 시간에 만났던 수많은 인물들!<br>
+                나의 학교생활 성향과 찰떡인<br>조선시대 부캐를 찾아 타임슬립 해볼까?
+            </p>
+        </div>
+        <button onclick="startTest()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3.5 px-6 rounded-2xl transition duration-200 shadow-md transform hover:scale-[1.02]">
+            과거로 타임슬립 하기
+        </button>
+    </div>
+
+    <!-- 2. 질문 화면 -->
+    <div id="question-screen" class="max-w-md w-full bg-white rounded-3xl shadow-xl p-6 md:p-8 text-center border-2 border-amber-100 hidden-screen relative">
+        <div class="mb-6">
+            <div class="flex justify-between items-center text-sm font-bold text-amber-600 mb-2">
+                <span id="progress-text">1 / 12</span>
+            </div>
+            <div class="w-full bg-amber-100 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-amber-600 h-2.5 rounded-full transition-all duration-300" style="width: 8.3%"></div>
+            </div>
+        </div>
+
+        <h2 id="question-text" class="text-xl font-bold mb-8 min-h-[4rem] flex items-center justify-center text-slate-800 leading-snug">질문 텍스트</h2>
+        
+        <div class="space-y-4 mb-8">
+            <button onclick="selectAnswer('A')" id="btn-a" class="w-full bg-slate-50 hover:bg-amber-50 border-2 border-slate-100 hover:border-amber-300 text-slate-700 font-medium py-4 px-6 rounded-xl transition duration-200 text-left relative min-h-[4rem]"></button>
+            <button onclick="selectAnswer('B')" id="btn-b" class="w-full bg-slate-50 hover:bg-amber-50 border-2 border-slate-100 hover:border-amber-300 text-slate-700 font-medium py-4 px-6 rounded-xl transition duration-200 text-left relative min-h-[4rem]"></button>
+        </div>
+
+        <div class="flex justify-start gap-4">
+            <button onclick="goBack()" id="back-btn" class="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3 px-6 rounded-xl transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                ← 이전으로
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. 로딩 화면 -->
+    <div id="loading-screen" class="max-w-md w-full text-center hidden-screen">
+        <div class="animate-pulse flex flex-col items-center">
+            <div class="text-7xl mb-6">📜🖋️</div>
+            <h2 class="text-2xl font-bold text-amber-800 mb-2">사관이 당신의 성향을 기록하는 중...</h2>
+            <p class="text-slate-500">조선왕조실록 데이터를 검색하고 있습니다.</p>
+        </div>
+    </div>
+
+    <!-- 4. 결과 화면 -->
+    <div id="result-screen" class="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center border-2 border-amber-100 hidden-screen relative">
+        <p class="text-amber-600 font-bold mb-4 text-sm">당신과 찰떡인 고전소설 주인공은...</p>
+        
+        <!-- 작품명 뱃지 영역 -->
+        <div class="mb-4 mt-2">
+            <span id="result-work" class="inline-block bg-slate-100 text-slate-500 text-sm font-bold px-4 py-1.5 rounded-full border border-slate-200">
+                작품명
+            </span>
+        </div>
+
+        <!-- 캐릭터 이미지 영역 (로컬 경로 연동) -->
+        <div class="flex justify-center my-6">
+            <div class="w-40 h-40 rounded-full bg-amber-50 border-4 border-amber-100 shadow-inner flex items-center justify-center overflow-hidden">
+                <img id="result-image" src="" alt="캐릭터 일러스트" class="w-full h-full object-cover">
+            </div>
+        </div>
+
+        <h1 id="result-name" class="text-4xl font-bold text-slate-900 mb-2">인물 이름</h1>
+        <p id="result-subtitle" class="text-lg text-amber-700 mb-6 font-medium">서브타이틀</p>
+        
+        <div id="result-tags" class="flex flex-wrap justify-center gap-2 mb-8">
+            <!-- 태그가 JS로 삽입됨 -->
+        </div>
+
+        <div class="bg-amber-50 p-6 rounded-2xl mb-8 text-left border border-amber-100">
+            <p id="result-desc" class="text-sm text-slate-700 leading-relaxed">
+                상세 설명 텍스트
+            </p>
+        </div>
+
+        <button onclick="location.reload()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 px-6 rounded-2xl transition duration-200 shadow-md">
+            테스트 다시 하기
+        </button>
+    </div>
+
+    <script>
+        const questions = [
+            { type: "E/I", q: "새 학기 첫날! 교실에 들어선 나의 행동은?", a: { text: "빈자리에 앉아 주변 친구들에게 활기차게 말을 건다.", score: "E" }, b: { text: "조용히 자리에 앉아 낯선 환경을 탐색하며 누가 말을 걸어주길 기다린다.", score: "I" } },
+            { type: "E/I", q: "드디어 기다리던 점심시간! 나는 보통?", a: { text: "친한 친구들을 모아 왁자지껄하게 수다를 떨며 먹는다.", score: "E" }, b: { text: "친한 친구 한두 명과 조용히 먹거나, 가끔은 혼자 편하게 먹고 싶다.", score: "I" } },
+            { type: "E/I", q: "시험이 끝난 주말! 스트레스를 푸는 최고의 방법은?", a: { text: "친구들과 시내에 나가서 노래방을 가거나 맛집을 찾아다닌다.", score: "E" }, b: { text: "집에서 좋아하는 유튜브를 보거나 게임을 하며 종일 뒹굴거린다.", score: "I" } },
+            
+            { type: "S/N", q: "국어 시간, 문학 작품을 읽을 때 나의 스타일은?", a: { text: "줄거리, 시대적 배경, 쓰인 표현 기법을 꼼꼼하게 파악한다.", score: "S" }, b: { text: "주인공의 감정에 푹 빠져서 '내가 주인공이라면?' 하고 상상의 나래를 펼친다.", score: "N" } },
+            { type: "S/N", q: "조별 수행평가 주제를 정할 때, 나는 어떤 아이디어를 낼까?", a: { text: "자료를 찾기 쉽고, 점수를 안정적으로 받을 수 있는 확실한 주제를 고른다.", score: "S" }, b: { text: "자료가 적더라도 아무도 시도하지 않은 참신하고 독특한 주제를 던져본다.", score: "N" } },
+            { type: "S/N", q: "수업 시간에 가끔 멍때릴 때, 내 머릿속을 채우는 생각은?", a: { text: "'오늘 급식 메뉴 뭐지?', '끝나고 학원 가기 싫다' 같은 현실적인 생각", score: "S" }, b: { text: "'갑자기 좀비가 나타나면 창문으로 뛰어내려야 하나?' 같은 엉뚱한 상상", score: "N" } },
+            
+            { type: "T/F", q: "친구가 '나 밤새 수행평가 했는데 파일 날아갔어 ㅠㅠ'라고 할 때 나의 반응은?", a: { text: "'헐... 자동 저장 안 켜놨어? 클라우드나 휴지통 먼저 찾아봐!'", score: "T" }, b: { text: "'미쳤다 진짜 어떡해 ㅠㅠ 밤새서 엄청 피곤할 텐데 멘붕이겠다...'", score: "F" } },
+            { type: "T/F", q: "모둠 과제 중 친구와 의견이 갈렸다. 이때 나는?", a: { text: "누구 의견이 더 논리적이고 점수 받기에 효율적인지 객관적으로 따져본다.", score: "T" }, b: { text: "서로 기분 상하지 않는 게 중요하니까, 적당히 양보해서 둥글게 맞춘다.", score: "F" } },
+            { type: "T/F", q: "선생님께 칭찬을 들을 때 더 기분 좋은 말은?", a: { text: "'이 문제 핵심을 정확하고 논리적으로 잘 짚어냈구나!'", score: "T" }, b: { text: "'항상 친구들을 돕고 배려하는 따뜻한 마음씨가 참 보기 좋구나!'", score: "F" } },
+            
+            { type: "J/P", q: "기말고사가 다가온다! 나의 공부 계획은?", a: { text: "과목별로 스터디 플래너를 날짜별/시간별로 꼼꼼하게 짜고 실천한다.", score: "J" }, b: { text: "전체적인 목표만 대충 잡고, 그날그날 공부하고 싶거나 삘(feel) 꽂히는 걸 한다.", score: "P" } },
+            { type: "J/P", q: "친구들과 주말에 놀러 가기로 약속했다! 나의 스타일은?", a: { text: "몇 시에 어디서 만나서 밥은 뭐 먹을지 미리 다 검색해서 정해둔다.", score: "J" }, b: { text: "일단 만나서 '우리 뭐 할까?' 하고 그때그때 발길 닿는 대로 간다.", score: "P" } },
+            { type: "J/P", q: "나의 책상이나 사물함 정리 상태는?", a: { text: "물건들이 제자리에 잘 정리되어 있어서 필요할 때 바로 찾는다.", score: "J" }, b: { text: "남들이 보기엔 어수선해도, 나는 나만의 규칙으로 어딨는지 다 안다.", score: "P" } }
+        ];
+
+        // 업데이트된 최신 데이터베이스 (심봉사, 평강공주 포함)
+        const resultData = {
+            "INFP": { work: "홍길동전", name: "홍길동", subtitle: "이상주의적 혁명가", tags: ["#자유영혼", "#정의로움", "#동해번쩍_서해번쩍"], desc: "마음속에 깊은 이상과 낭만을 품고 있는 당신은 자유를 추구하는 홍길동과 찰떡! 평소엔 얌전해 보이지만, 자신이 좋아하는 관심사나 불의를 보면 엄청난 열정과 행동력을 보여줍니다. 친구들의 고민을 깊이 공감해주는 따뜻한 혁명가네요." },
+            "INFJ": { work: "구운몽", name: "성진", subtitle: "철학적 사색가", tags: ["#깊은생각", "#통찰력", "#인생이란_무엇인가"], desc: "삶의 본질과 숨은 의미를 탐구하는 당신은 구운몽의 성진과 닮았습니다. 생각의 깊이가 남달라 가끔 애늙은이 같다는 소리를 듣기도 해요. 눈치가 빨라 친구들의 기분을 잘 살피지만, 혼자만의 조용한 충전 시간이 반드시 필요한 몽상가입니다." },
+            "INTP": { work: "전우치전", name: "전우치", subtitle: "기발한 도사", tags: ["#지적호기심", "#마이웨이", "#팩트폭격기"], desc: "호기심이 넘치고 기발한 아이디어로 세상을 바라보는 당신은 도술을 부리는 전우치입니다. 무작정 외우기보단 '왜 그렇게 되는지' 원리를 파헤치는 걸 좋아하죠. 엉뚱한 상상력과 날카로운 팩트 폭격으로 조별 과제에서 하드캐리하는 숨은 천재입니다." },
+            "INTJ": { work: "박씨부인전", name: "박씨", subtitle: "냉철한 전략가", tags: ["#빅픽쳐", "#지략가", "#조용한_승리자"], desc: "뒤에서 조용히 상황을 파악하고 뛰어난 지략으로 전쟁을 이끄는 박씨부인처럼, 당신은 냉철한 전략가입니다. 감정에 휘둘리기보다 논리와 이성으로 문제를 해결하며, 남의 도움 없이도 척척 해내는 독립적인 완벽주의자형 학생이네요." },
+            "ISFP": { work: "흥부전", name: "흥부", subtitle: "다정다감한 평화주의자", tags: ["#따뜻함", "#소확행", "#착한게_최고"], desc: "다정하고 온화하며 갈등을 싫어하는 당신은 다친 제비를 치료해주는 흥부와 같습니다! 친구들과 싸우는 걸 극도로 싫어하고 현재의 소소한 행복을 즐길 줄 압니다. 거절을 잘 못해서 가끔 손해 볼 때도 있지만, 그 따뜻한 마음씨 덕분에 주변에 늘 사람이 많아요." },
+            "ISFJ": { work: "심청전", name: "심청", subtitle: "책임감 강한 조력자", tags: ["#성실함", "#헌신적", "#외유내강"], desc: "조용하지만 책임감이 무척 강하고 주변 사람을 끔찍이 아끼는 당신은 심청이와 닮았습니다. 나서는 건 싫어하지만 맡은 바 책임을 끝까지 다하는 성실함의 아이콘이죠! 친구가 힘들 때 묵묵히 옆에서 챙겨주는, 학급에서 없어서는 안 될 소중한 천사입니다." },
+            "ISTP": { work: "춘향전", name: "향단이", subtitle: "조용한 능력자", tags: ["#행동파", "#실리추구", "#묵묵한_캐리"], desc: "말보다는 행동으로! 묵묵하고 조용하게 자기가 맡은 일을 완벽하게 처리해 내는 춘향전의 향단이 스타일입니다. 감정적인 위로보다는 실질적인 도움을 주는 편이며, 쓸데없는 일에 체력을 낭비하지 않는 극강의 효율주의자입니다." },
+            "ISTJ": { work: "흥부전", name: "제비", subtitle: "은혜 갚는 정석파", tags: ["#FM학생", "#책임감", "#약속은_칼같이"], desc: "박씨를 물어다 주는 임무를 철저하게 지켜낸 제비처럼, 당신은 규칙과 약속을 생명처럼 여기는 원칙주의자입니다. 준비물 챙기기나 노트 필기에서 타의 추종을 불허하죠! 가끔 융통성이 부족해 보일 수도 있지만, 그 누구보다 믿고 과제를 맡길 수 있는 든든한 파트너입니다." },
+            "ENFP": { work: "춘향전", name: "성춘향", subtitle: "열정적인 로맨티스트", tags: ["#인싸력", "#감정풍부", "#신념과_열정"], desc: "에너지가 넘치고 자신이 꽂힌 일에는 앞뒤 재지 않고 뛰어드는 당신은 당당한 성춘향과 찰떡! 웃음도 눈물도 많은 분위기 메이커입니다. 평소엔 텐션이 높고 발랄하지만, 자신이 옳다고 믿는 신념 앞에서는 그 누구에게도 굴하지 않는 엄청난 고집과 단단함을 보여줍니다." },
+            "ENFJ": { work: "춘향전", name: "이몽룡", subtitle: "정의로운 해결사 리더", tags: ["#리더십", "#오지랖", "#암행어사_출두야"], desc: "상황을 주도하고 억울한 사람들을 구하는 암행어사 이몽룡처럼, 당신은 탁월한 리더십을 가진 해결사입니다. 부당한 일을 보면 참지 못하는 따뜻한 오지랖의 소유자죠! 반장이나 동아리 기장을 맡으면 특유의 친화력으로 무리를 아주 훌륭하게 이끌어갈 학생입니다." },
+            "ENTP": { work: "구운몽", name: "양소유", subtitle: "자유분방한 천재 전략가", tags: ["#다재다능", "#매력만점", "#뛰어난_언변"], desc: "수행자 성진(INFJ)의 꿈속 부캐이자, 여장도 불사하는 기발함으로 천하를 주름잡은 양소유처럼 당신은 톡톡 튀는 아이디어 뱅크입니다! 뛰어난 말솜씨와 천재적인 두뇌로 어떤 위기든 유쾌하게 돌파하며, 틀에 박힌 것을 싫어하는 매력 만점의 자유로운 영혼이네요." },
+            "ENTJ": { work: "토끼전", name: "자라", subtitle: "목표 지향적 충신", tags: ["#불도저", "#카리스마", "#포기란없다"], desc: "토끼 간을 구하기 위해 육지까지 찾아가는 집념의 자라처럼, 한 번 목표 정하면 끝까지 물고 늘어지는 불도저입니다. 상황을 통제하고 지휘하는 것을 좋아합니다. 조별 과제에서 조원들이 답답하게 굴면 본인이 총대를 메고 다 캐리해버리는 무서운 실행력의 소유자네요!" },
+            "ESFP": { work: "토끼전", name: "토끼", subtitle: "재치 넘치는 임기응변가", tags: ["#분위기메이커", "#임기응변", "#인생은_즐거워"], desc: "용궁에 끌려가서도 간을 두고 왔다는 기가 막힌 거짓말(?)로 살아 돌아오는 토끼처럼, 당신은 최고의 임기응변가입니다! 어디서든 주목받는 것을 좋아하고, 친구들을 빵빵 터지게 만들죠. 복잡한 생각보다는 지금 당장 신나고 즐거운 게 최고인 유쾌한 긍정주의자입니다." },
+            "ESFJ": { work: "심청전", name: "심봉사", subtitle: "친화력 만렙의 분위기 메이커", tags: ["#낙천주의자", "#프로사교러", "#소통왕"], desc: "비록 눈은 안 보이지만 맹인 잔치 소식을 듣고 한달음에 궐로 달려갈 만큼 사람들과 한데 어우러지는 것을 좋아하고 사교적인 심봉사 포지션입니다! 혼자 있는 것보다 친구들과 왁자지껄 떠들 때 에너지가 채워지며, 특유의 친화력과 친절함으로 누구와도 금방 친구가 되는 학급의 분위기 메이커입니다." },
+            "ESTP": { work: "평강공주전", name: "평강공주", subtitle: "생활력 만렙 행동파", tags: ["#현실주의", "#강력한추진력", "#멘탈갑"], desc: "안락한 궁궐을 나와 바보 온달을 최고의 대장군으로 직접 키워낸 평강공주처럼, 당신은 상황 판단이 빠르고 생활력이 만렙인 행동파입니다! 말로만 투덜대기보다 직접 몸으로 부딪쳐 결과를 만들어내며, 수행평가 폭탄 속에서도 기어코 살길을 찾아 계획을 실천하는 강심장입니다." },
+            "ESTJ": { work: "허생전", name: "허생", subtitle: "실용적인 정치가", tags: ["#철저한계획", "#팩트중심", "#판을_짜는자"], desc: "철저한 시장 분석과 계획으로 경제의 판을 짰던 허생처럼, 당신은 매우 실용적이고 체계적인 사람입니다. 확실한 결과와 효율을 중시하죠! 감정에 흔들리기보다 규칙과 논리를 따르며, 학교 행사나 축제 기획을 맡으면 한 치의 오차도 없이 완벽하게 통제해 낼 든든한 리더입니다." }
+        };
+
+        let currentQuestionIndex = 0;
+        let scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+        let answerHistory = [];
+
+        function startTest() {
+            document.getElementById('start-screen').classList.add('hidden-screen');
+            document.getElementById('start-screen').classList.remove('fade-in');
+            
+            const qScreen = document.getElementById('question-screen');
+            qScreen.classList.remove('hidden-screen');
+            qScreen.classList.add('fade-in');
+            
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestionIndex];
+            document.getElementById('progress-text').innerText = `${currentQuestionIndex + 1} / 12`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / 12) * 100}%`;
+            
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('btn-a').innerText = q.a.text;
+            document.getElementById('btn-b').innerText = q.b.text;
+
+            document.getElementById('back-btn').disabled = currentQuestionIndex === 0;
+        }
+
+        function selectAnswer(choice) {
+            const q = questions[currentQuestionIndex];
+            const scoreType = choice === 'A' ? q.a.score : q.b.score;
+            
+            scores[scoreType]++;
+            answerHistory.push(scoreType);
+
+            const qScreen = document.getElementById('question-screen');
+            qScreen.classList.remove('fade-in');
+            void qScreen.offsetWidth; // 트리거 리플로우
+            
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex < questions.length) {
+                qScreen.classList.add('fade-in');
+                showQuestion();
+            } else {
+                showLoading();
+            }
+        }
+
+        function goBack() {
+            if (currentQuestionIndex === 0) return;
+
+            const lastScore = answerHistory.pop();
+            scores[lastScore]--;
+            
+            currentQuestionIndex--;
+
+            const qScreen = document.getElementById('question-screen');
+            qScreen.classList.remove('fade-in');
+            void qScreen.offsetWidth; // 트리거 리플로우
+            qScreen.classList.add('fade-in');
+
+            showQuestion();
+        }
+
+        function showLoading() {
+            document.getElementById('question-screen').classList.add('hidden-screen');
+            const loadingScreen = document.getElementById('loading-screen');
+            loadingScreen.classList.remove('hidden-screen');
+            loadingScreen.classList.add('fade-in');
+
+            setTimeout(() => {
+                calculateResult();
+            }, 2000);
+        }
+
+        function calculateResult() {
+            // MBTI 산출 로직
+            const mbti = (scores.E > scores.I ? "E" : "I") +
+                         (scores.S > scores.N ? "S" : "N") +
+                         (scores.T > scores.F ? "T" : "F") +
+                         (scores.J > scores.P ? "J" : "P");
+
+            const result = resultData[mbti];
+
+            // 로딩 화면 숨김 처리
+            document.getElementById('loading-screen').classList.add('hidden-screen');
+            
+            // 이미지 연동 로직 (.toLowerCase() 적용)
+            const resultImage = document.getElementById('result-image');
+            resultImage.src = `./image/${mbti.toLowerCase()}.png`;
+            resultImage.alt = `${result.name} 일러스트`;
+
+            // 텍스트 데이터 렌더링
+            document.getElementById('result-work').innerText = `[ ${result.work} ]`;
+            document.getElementById('result-name').innerText = result.name;
+            document.getElementById('result-subtitle').innerText = result.subtitle;
+            document.getElementById('result-desc').innerText = result.desc;
+
+            // 태그 렌더링
+            const tagsContainer = document.getElementById('result-tags');
+            tagsContainer.innerHTML = '';
+            result.tags.forEach(tag => {
+                const span = document.createElement('span');
+                span.className = 'bg-amber-100 text-amber-800 text-sm font-bold px-3 py-1 rounded-full';
+                span.innerText = tag;
+                tagsContainer.appendChild(span);
+            });
+
+            // 결과 화면 노출
+            const resultScreen = document.getElementById('result-screen');
+            resultScreen.classList.remove('hidden-screen');
+            resultScreen.classList.add('fade-in');
+        }
+    </script>
+</body>
+</html>
